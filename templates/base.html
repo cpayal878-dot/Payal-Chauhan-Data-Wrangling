@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ site.get('theme_default', 'night') }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ site.get('team_name', 'Team 7') }} — {{ site.get('project_title', 'Data Wrangling & Visualization') }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <!-- Global 60fps Snowfall Canvas -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Navigation Header -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="{{ url_for('home') }}" class="brand">
+        <span class="brand-crest">👑</span>
+        <span class="brand-text">
+          <strong>{{ site.get('team_name', 'Team 7') }}</strong>
+          <span>Data Wrangling &amp; Viz</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" id="nav-links">
+        <a href="{{ url_for('home') }}" class="nav-link {% if active_page == 'home' %}active{% endif %}">Home</a>
+        <a href="{{ url_for('overview') }}" class="nav-link {% if active_page == 'overview' %}active{% endif %}">Overview</a>
+        <a href="{{ url_for('wrangling') }}" class="nav-link {% if active_page == 'wrangling' %}active{% endif %}">Wrangling</a>
+        <a href="{{ url_for('visualizations') }}" class="nav-link {% if active_page == 'visualizations' %}active{% endif %}">BI Charts</a>
+        <a href="{{ url_for('matplotlib_lab') }}" class="nav-link {% if active_page == 'matplotlib_lab' %}active{% endif %}">PyPlots</a>
+        <a href="{{ url_for('dataset') }}" class="nav-link {% if active_page == 'dataset' %}active{% endif %}">Dataset</a>
+        <a href="{{ url_for('analysis') }}" class="nav-link {% if active_page == 'analysis' %}active{% endif %}">Analysis</a>
+        <a href="{{ url_for('team') }}" class="nav-link {% if active_page == 'team' %}active{% endif %}">Team 7</a>
+        <a href="{{ url_for('documentation') }}" class="nav-link {% if active_page == 'documentation' %}active{% endif %}">Docs</a>
+      </nav>
+
+      <div class="nav-controls">
+        <button type="button" class="fx-pill" data-theme-toggle title="Switch Day / Night Mode">🌙 Night</button>
+        <button type="button" class="fx-pill" data-snow-toggle title="Toggle Snowfall: On / Blizzard / Off">🌨️ Snow On</button>
+        {% if is_admin %}
+          <a href="{{ url_for('admin_dashboard') }}" class="btn-admin-nav">⚙️ Admin</a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn-admin-nav">🔐 Admin</a>
+        {% endif %}
+        <button type="button" class="nav-toggle" id="nav-mobile-toggle" aria-label="Toggle Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            <span>{{ message }}</span>
+            <button type="button" onclick="this.parentElement.remove()">×</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Page Body -->
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong style="font-family:var(--font-display);font-size:1rem;">{{ site.get('team_name', 'Team 7') }} ({{ site.get('group_name', 'Group 7') }})</strong>
+        — <em>{{ site.get('tagline', 'Turning Data into Insights') }}</em>
+      </div>
+      <div>
+        Pragati Chauhan • Divya Yadav • Riya Sharma • Ananya Gupta
+      </div>
+      <div>
+        Python • Pandas • Matplotlib • Seaborn • Flask • SQLite &copy; {{ now_year }}
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/atmosphere.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

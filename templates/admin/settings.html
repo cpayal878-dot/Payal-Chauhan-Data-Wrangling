@@ -1,0 +1,65 @@
+{% extends "admin/layout.html" %}
+{% block title %}Settings & Team Manager — Team 7 Admin{% endblock %}
+
+{% block admin_content %}
+<div class="page-header" style="margin-bottom:1.3rem;">
+  <div>
+    <div class="eyebrow">Dynamic Site Configuration</div>
+    <h1>Connectivity Links, Theme &amp; Team 7</h1>
+    <p>Updates saved here are stored in SQLite and appear live on the Home, Team, and Documentation pages.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h3 class="card-title">🌐 Project &amp; Unit 4 Connectivity Configuration</h3>
+  <form method="POST" action="{{ url_for('admin_settings') }}" class="grid-2" style="gap:0.95rem;margin-top:0.85rem;">
+    <input type="hidden" name="form_type" value="settings" />
+    <div class="form-group"><label>Project Title</label><input type="text" name="project_title" value="{{ settings.get('project_title', '') }}" /></div>
+    <div class="form-group"><label>Tagline</label><input type="text" name="tagline" value="{{ settings.get('tagline', '') }}" /></div>
+    <div class="form-group"><label>GitHub Repo URL</label><input type="url" name="github_repo" value="{{ settings.get('github_repo', '') }}" /></div>
+    <div class="form-group"><label>Live Deployment Link</label><input type="url" name="live_link" value="{{ settings.get('live_link', '') }}" /></div>
+    <div class="form-group"><label>Databricks / Database Note</label><input type="text" name="databricks_workspace" value="{{ settings.get('databricks_workspace', '') }}" /></div>
+    <div class="form-group"><label>Cloud / Google Drive Sync</label><input type="text" name="cloud_storage" value="{{ settings.get('cloud_storage', '') }}" /></div>
+    <div class="form-group"><label>.tech Domain &amp; VPS Info</label><input type="text" name="domain_vps" value="{{ settings.get('domain_vps', '') }}" /></div>
+    <div class="form-group"><label>Local Database Engine</label><input type="text" name="database_engine" value="{{ settings.get('database_engine', '') }}" /></div>
+    <div class="form-group">
+      <label>Default Sky Theme</label>
+      <select name="theme_default">
+        <option value="night" {% if settings.get('theme_default') == 'night' %}selected{% endif %}>🌙 Night Aurora</option>
+        <option value="day" {% if settings.get('theme_default') == 'day' %}selected{% endif %}>☀️ Day Sky</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Default Snowfall Setting</label>
+      <select name="snow_default">
+        <option value="on" {% if settings.get('snow_default') == 'on' %}selected{% endif %}>🌨️ Snow On</option>
+        <option value="off" {% if settings.get('snow_default') == 'off' %}selected{% endif %}>✖ Snow Off</option>
+      </select>
+    </div>
+    <div style="grid-column:span 2;display:flex;justify-content:flex-end;">
+      <button type="submit" class="btn btn-gold">💾 Save Project Settings</button>
+    </div>
+  </form>
+</div>
+
+<section class="section-gap card">
+  <h3 class="card-title">👩‍💻 Manage Team 7 Member Profiles</h3>
+  <div style="display:flex;flex-direction:column;gap:0.9rem;margin-top:0.85rem;">
+    {% for m in team %}
+      <form method="POST" action="{{ url_for('admin_settings') }}" style="padding:1rem;border-radius:12px;border:1px solid var(--border-card);background:rgba(124,58,237,0.06);">
+        <input type="hidden" name="form_type" value="team" />
+        <input type="hidden" name="member_id" value="{{ m.id }}" />
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;flex-wrap:wrap;gap:0.5rem;">
+          <strong style="font-size:1.02rem;color:var(--gold-400);">{{ m.name }}</strong>
+          <button type="submit" class="btn btn-outline btn-sm">Save Member</button>
+        </div>
+        <div class="grid-3" style="gap:0.75rem;">
+          <div class="form-group"><label>Role</label><input type="text" name="role" value="{{ m.role }}" /></div>
+          <div class="form-group"><label>Badge</label><input type="text" name="badge" value="{{ m.badge }}" /></div>
+          <div class="form-group"><label>Focus Area</label><input type="text" name="focus" value="{{ m.focus }}" /></div>
+        </div>
+      </form>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

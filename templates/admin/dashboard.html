@@ -1,0 +1,80 @@
+{% extends "admin/layout.html" %}
+{% block title %}Admin Dashboard — Team 7{% endblock %}
+
+{% block admin_content %}
+<div class="page-header" style="margin-bottom:1.3rem;">
+  <div>
+    <div class="eyebrow">Protected Management Console</div>
+    <h1>Admin Control Center</h1>
+    <p>Monitor live SQLite health, trigger full ETL re-runs, regenerate Matplotlib/Seaborn figures, and review recent audit activity.</p>
+  </div>
+  <form method="POST" action="{{ url_for('admin_rerun_pipeline') }}">
+    <button type="submit" class="btn btn-gold btn-sm">🔄 Re-Run ETL &amp; Charts</button>
+  </form>
+</div>
+
+<div class="grid-4">
+  <div class="card kpi-card">
+    <div class="kpi-label">Live SQLite Rows</div>
+    <div class="kpi-value">{{ "{:,}".format(kpis.total_rows) }}</div>
+    <div class="kpi-sub">DB Size: {{ db_size_mb }} MB</div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label">Total Sales</div>
+    <div class="kpi-value">${{ "{:,.0f}".format(kpis.total_sales) }}</div>
+    <div class="kpi-sub">{{ "{:,}".format(kpis.total_orders) }} orders</div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label">Total Profit</div>
+    <div class="kpi-value" style="color:var(--emerald);">${{ "{:,.0f}".format(kpis.total_profit) }}</div>
+    <div class="kpi-sub">{{ kpis.avg_margin }}% avg margin</div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label">ETL Runs Logged</div>
+    <div class="kpi-value" style="color:var(--gold-400);">{{ runs|length }}</div>
+    <div class="kpi-sub">Last: {{ summary.get('generated_at', 'N/A') }}</div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="grid-3 section-gap">
+  <a href="{{ url_for('admin_upload') }}" class="card card-hover" style="text-decoration:none;color:inherit;">
+    <div style="font-size:1.5rem;margin-bottom:0.4rem;">📤</div>
+    <h3 class="card-title">Upload New Dataset</h3>
+    <p style="color:var(--text-muted);font-size:0.85rem;">Drop a fresh CSV file to auto-clean, reload SQLite, and regenerate all 6 Python plots.</p>
+  </a>
+  <a href="{{ url_for('admin_records') }}" class="card card-hover" style="text-decoration:none;color:inherit;">
+    <div style="font-size:1.5rem;margin-bottom:0.4rem;">🗄️</div>
+    <h3 class="card-title">Add / Edit / Delete Rows</h3>
+    <p style="color:var(--text-muted);font-size:0.85rem;">Direct CRUD operations against the real Superstore SQLite `orders` table.</p>
+  </a>
+  <a href="{{ url_for('admin_settings') }}" class="card card-hover" style="text-decoration:none;color:inherit;">
+    <div style="font-size:1.5rem;margin-bottom:0.4rem;">⚙️</div>
+    <h3 class="card-title">Edit Links &amp; Team 7</h3>
+    <p style="color:var(--text-muted);font-size:0.85rem;">Update GitHub repo, Live link, Databricks, Cloud/Drive notes &amp; Team member roles.</p>
+  </a>
+</div>
+
+<!-- Recent Audit Logs -->
+<section class="section-gap card">
+  <div class="section-heading">
+    <h3 class="card-title" style="margin:0;">📜 Recent System Activity</h3>
+    <a href="{{ url_for('admin_logs') }}" class="btn btn-outline btn-sm">View Full Logs →</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Timestamp</th><th>Action</th><th>Actor</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td>{{ log.created_at }}</td>
+            <td><span class="badge badge-purple">{{ log.action }}</span></td>
+            <td><strong>{{ log.actor }}</strong></td>
+            <td style="white-space:normal;">{{ log.details }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

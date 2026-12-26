@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+{% block title %}Interactive BI Dashboard — Team 7{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Power BI-Style Interactive Analytics</div>
+    <h1>Live Sales &amp; Profit Dashboard</h1>
+    <p>Filter the real Superstore SQLite database dynamically by Region, Category, Segment, Year, or Return Status. Every KPI and chart updates instantaneously.</p>
+  </div>
+  <button type="button" id="reset-filters-btn" class="btn btn-outline btn-sm">↺ Reset Filters</button>
+</div>
+
+<!-- Slicer / Filter Bar -->
+<div class="card filter-bar">
+  <div class="form-group">
+    <label for="f-region">Region</label>
+    <select id="f-region">
+      <option value="All">All Regions</option>
+      {% for r in filters.regions %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="f-category">Category</label>
+    <select id="f-category">
+      <option value="All">All Categories</option>
+      {% for c in filters.categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="f-segment">Segment</label>
+    <select id="f-segment">
+      <option value="All">All Segments</option>
+      {% for s in filters.segments %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="f-year">Order Year</label>
+    <select id="f-year">
+      <option value="All">All Years</option>
+      {% for y in filters.years %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="f-returned">Returned Status</label>
+    <select id="f-returned">
+      <option value="All">All Orders</option>
+      <option value="Yes">Returned Only</option>
+      <option value="No">Not Returned</option>
+    </select>
+  </div>
+  <span id="filter-status" class="badge badge-purple" style="margin-bottom:0.45rem;">Showing full dataset</span>
+</div>
+
+<!-- Dynamic KPI Strip -->
+<div class="grid-4">
+  <div class="card kpi-card">
+    <div class="kpi-label">Filtered Sales</div>
+    <div class="kpi-value" id="kpi-sales">—</div>
+    <div class="kpi-sub" id="kpi-orders">— unique orders</div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label">Filtered Profit</div>
+    <div class="kpi-value" id="kpi-profit" style="color:var(--emerald);">—</div>
+    <div class="kpi-sub" id="kpi-margin">—% profit margin</div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label">Units Sold</div>
+    <div class="kpi-value" id="kpi-qty">—</div>
+    <div class="kpi-sub" id="kpi-disc">Avg discount: —%</div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label">Avg Shipping / Returns</div>
+    <div class="kpi-value" id="kpi-ship" style="color:var(--gold-400);">— d</div>
+    <div class="kpi-sub" id="kpi-return">Return rate: —%</div>
+  </div>
+</div>
+
+<!-- Charts Row 1 -->
+<section class="section-gap grid-2">
+  <div class="card">
+    <h3 class="card-title">📈 Monthly Sales &amp; Profit Trend</h3>
+    <div class="chart-box"><canvas id="chart-monthly"></canvas></div>
+  </div>
+  <div class="card">
+    <h3 class="card-title">🧩 Sub-Category Profit Ranking</h3>
+    <div class="chart-box"><canvas id="chart-subcat"></canvas></div>
+  </div>
+</section>
+
+<!-- Charts Row 2 -->
+<section class="section-gap grid-3">
+  <div class="card">
+    <h3 class="card-title">🏷️ Sales by Category</h3>
+    <div class="chart-box" style="height:265px;"><canvas id="chart-category"></canvas></div>
+  </div>
+  <div class="card">
+    <h3 class="card-title">🌍 Regional Performance</h3>
+    <div class="chart-box" style="height:265px;"><canvas id="chart-region"></canvas></div>
+  </div>
+  <div class="card">
+    <h3 class="card-title">👥 Segment Share</h3>
+    <div class="chart-box" style="height:265px;"><canvas id="chart-segment"></canvas></div>
+  </div>
+</section>
+
+<!-- Charts Row 3 -->
+<section class="section-gap grid-2">
+  <div class="card">
+    <h3 class="card-title">💸 Discount Tier vs Total Profit</h3>
+    <div class="chart-box"><canvas id="chart-discount"></canvas></div>
+  </div>
+  <div class="card">
+    <h3 class="card-title">🏆 Top 10 States by Revenue</h3>
+    <div class="chart-box"><canvas id="chart-states"></canvas></div>
+  </div>
+</section>
+
+<!-- Top Customers Table -->
+<section class="section-gap card">
+  <div class="section-heading">
+    <h3 class="card-title" style="margin:0;">👑 Top 8 Customers (Dynamic Selection)</h3>
+    <a href="{{ url_for('dataset') }}" class="btn btn-outline btn-sm">Explore All Rows →</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Customer</th><th>Segment</th><th>Region</th><th>Orders</th><th>Sales</th><th>Profit</th></tr>
+      </thead>
+      <tbody id="top-customers-body"></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const charts = {};
+  const ids = ["f-region", "f-category", "f-segment", "f-year", "f-returned"];
+
+  function getThemeColors() {
+    const isDay = document.documentElement.getAttribute("data-theme") === "day";
+    return {
+      text: isDay ? "#2e1065" : "#e9d5ff",
+      grid: isDay ? "rgba(76,29,149,0.10)" : "rgba(196,181,253,0.12)",
+      purple: "#7c3aed",
+      gold: "#f59e0b",
+      emerald: "#10b981",
+      rose: "#f43f5e",
+      sky: "#0ea5e9",
+      violet: "#a78bfa",
+    };
+  }
+
+  function fmtUSD(n) {
+    return "$" + Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  }
+
+  function upsertChart(key, canvasId, config) {
+    if (charts[key]) charts[key].destroy();
+    const ctx = document.getElementById(canvasId);
+    if (!ctx) return;
+    charts[key] = new Chart(ctx, config);
+  }
+
+  async function loadDashboard() {
+    const params = new URLSearchParams({
+      region: document.getElementById("f-region").value,
+      category: document.getElementById("f-category").value,
+      segment: document.getElementById("f-segment").value,
+      year: document.getElementById("f-year").value,
+      returned: document.getElementById("f-returned").value,
+    });
+    const res = await fetch("/api/analytics?" + params.toString());
+    const data = await res.json();
+    const c = getThemeColors();
+    const k = data.kpis;
+
+    document.getElementById("kpi-sales").textContent = fmtUSD(k.sales);
+    document.getElementById("kpi-orders").textContent = `${Number(k.orders_cnt || 0).toLocaleString()} orders (${Number(k.rows_cnt || 0).toLocaleString()} lines)`;
+    document.getElementById("kpi-profit").textContent = fmtUSD(k.profit);
+    document.getElementById("kpi-profit").style.color = k.profit >= 0 ? c.emerald : c.rose;
+    document.getElementById("kpi-margin").textContent = `${k.margin}% profit margin`;
+    document.getElementById("kpi-qty").textContent = Number(k.quantity || 0).toLocaleString();
+    document.getElementById("kpi-disc").textContent = `Avg discount: ${k.avg_discount}%`;
+    document.getElementById("kpi-ship").textContent = `${k.avg_ship} d`;
+    document.getElementById("kpi-return").textContent = `Return rate: ${k.return_rate || 0}%`;
+
+    document.getElementById("filter-status").textContent = `${Number(k.rows_cnt || 0).toLocaleString()} matching rows`;
+
+    const baseOpts = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: c.text, font: { family: "Plus Jakarta Sans", weight: "600" } } } },
+      scales: {
+        x: { ticks: { color: c.text }, grid: { color: c.grid } },
+        y: { ticks: { color: c.text }, grid: { color: c.grid } },
+      },
+    };
+
+    upsertChart("monthly", "chart-monthly", {
+      type: "line",
+      data: {
+        labels: data.monthly.map((d) => d.ym),
+        datasets: [
+          {
+            label: "Sales ($)",
+            data: data.monthly.map((d) => d.sales),
+            borderColor: c.purple,
+            backgroundColor: "rgba(124,58,237,0.18)",
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2.2,
+            pointRadius: 1.5,
+          },
+          {
+            label: "Profit ($)",
+            data: data.monthly.map((d) => d.profit),
+            borderColor: c.gold,
+            backgroundColor: "rgba(245,158,11,0.08)",
+            tension: 0.35,
+            borderWidth: 2,
+            pointRadius: 1.5,
+          },
+        ],
+      },
+      options: baseOpts,
+    });
+
+    upsertChart("subcat", "chart-subcat", {
+      type: "bar",
+      data: {
+        labels: data.by_subcategory.map((d) => d.sub_category),
+        datasets: [{
+          label: "Profit ($)",
+          data: data.by_subcategory.map((d) => d.profit),
+          backgroundColor: data.by_subcategory.map((d) => (d.profit < 0 ? c.rose : d.profit > 25000 ? c.emerald : c.purple)),
+          borderRadius: 6,
+        }],
+      },
+      options: { ...baseOpts, indexAxis: "y", plugins: { legend: { display: false } } },
+    });
+
+    upsertChart("category", "chart-category", {
+      type: "doughnut",
+      data: {
+        labels: data.by_category.map((d) => d.category),
+        datasets: [{
+          data: data.by_category.map((d) => d.sales),
+          backgroundColor: [c.purple, c.gold, c.emerald],
+          borderWidth: 2,
+          borderColor: "transparent",
+        }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: c.text } } } },
+    });
+
+    upsertChart("region", "chart-region", {
+      type: "bar",
+      data: {
+        labels: data.by_region.map((d) => d.region),
+        datasets: [
+          { label: "Sales", data: data.by_region.map((d) => d.sales), backgroundColor: c.purple, borderRadius: 6 },
+          { label: "Profit", data: data.by_region.map((d) => d.profit), backgroundColor: c.gold, borderRadius: 6 },
+        ],
+      },
+      options: baseOpts,
+    });
+
+    upsertChart("segment", "chart-segment", {
+      type: "polarArea",
+      data: {
+        labels: data.by_segment.map((d) => d.segment),
+        datasets: [{
+          data: data.by_segment.map((d) => d.sales),
+          backgroundColor: ["rgba(124,58,237,0.72)", "rgba(245,158,11,0.72)", "rgba(14,165,233,0.72)"],
+          borderWidth: 1,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { color: c.text } } },
+        scales: { r: { ticks: { display: false }, grid: { color: c.grid } } },
+      },
+    });
+
+    upsertChart("discount", "chart-discount", {
+      type: "bar",
+      data: {
+        labels: data.by_discount_tier.map((d) => d.discount_tier),
+        datasets: [{
+          label: "Total Profit ($)",
+          data: data.by_discount_tier.map((d) => d.total_profit),
+          backgroundColor: data.by_discount_tier.map((d) => (d.total_profit < 0 ? c.rose : c.emerald)),
+          borderRadius: 8,
+        }],
+      },
+      options: baseOpts,
+    });
+
+    upsertChart("states", "chart-states", {
+      type: "bar",
+      data: {
+        labels: data.top_states.map((d) => d.state),
+        datasets: [{
+          label: "Sales ($)",
+          data: data.top_states.map((d) => d.sales),
+          backgroundColor: c.violet,
+          borderRadius: 6,
+        }],
+      },
+      options: { ...baseOpts, plugins: { legend: { display: false } } },
+    });
+
+    const tbody = document.getElementById("top-customers-body");
+    tbody.innerHTML = data.top_customers.map((row) => `
+      <tr>
+        <td><strong>${row.customer_name}</strong></td>
+        <td><span class="badge badge-purple">${row.segment}</span></td>
+        <td>${row.region}</td>
+        <td>${row.orders_cnt}</td>
+        <td>${fmtUSD(row.sales)}</td>
+        <td style="color:${row.profit >= 0 ? c.emerald : c.rose};font-weight:700;">${fmtUSD(row.profit)}</td>
+      </tr>
+    `).join("") || '<tr><td colspan="6" style="text-align:center;">No records match selected filters.</td></tr>';
+  }
+
+  ids.forEach((id) => document.getElementById(id).addEventListener("change", loadDashboard));
+  document.getElementById("reset-filters-btn").addEventListener("click", () => {
+    ids.forEach((id) => (document.getElementById(id).value = "All"));
+    loadDashboard();
+  });
+  window.addEventListener("team7:themechange", loadDashboard);
+  document.addEventListener("DOMContentLoaded", loadDashboard);
+})();
+</script>
+{% endblock %}

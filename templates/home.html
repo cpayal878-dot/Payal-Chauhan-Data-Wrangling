@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Home — Team 7 Data Wrangling & Visualization{% endblock %}
+
+{% block content %}
+<!-- Atmospheric Hero Stage with BOTH Day/Night Sky + Snowfall Effect -->
+<section class="hero-stage">
+  <div class="sky-layer" aria-hidden="true">
+    <div class="aurora-ribbon"></div>
+    <div class="stars-layer"></div>
+    <div class="clouds-layer"></div>
+    <div class="celestial-orb"></div>
+  </div>
+
+  <div class="hero-content">
+    <div class="crest-badge">👑 Project Topic • {{ site.get('team_name', 'Team 7') }} ({{ site.get('group_name', 'Group 7') }})</div>
+    <h1 class="hero-title">
+      Data Wrangling &amp; <span class="gold">Visualization</span>
+    </h1>
+    <p class="hero-subtitle">
+      Built on <strong>{{ "{:,}".format(summary.get('raw_shape', [10800])[0]) }} genuine raw Superstore retail records</strong>
+      containing 3 merged Excel sheets (Orders, Regional Managers &amp; Returns). Cleaned with <strong>Pandas</strong>,
+      visualized with <strong>Matplotlib, Seaborn &amp; Power BI-style interactive dashboards</strong>, and powered by a full
+      multi-page <strong>Admin Console &amp; SQLite database</strong>.
+    </p>
+
+    <div class="hero-actions">
+      <a href="{{ url_for('visualizations') }}" class="btn btn-primary">📊 Explore Live BI Dashboard</a>
+      <a href="{{ url_for('wrangling') }}" class="btn btn-gold">🧹 View Wrangling Pipeline</a>
+      <a href="{{ url_for('matplotlib_lab') }}" class="btn btn-outline">🐍 Matplotlib &amp; Seaborn Studio</a>
+    </div>
+
+    <!-- Dedicated Atmosphere Control Strip -->
+    <div class="hero-fx-bar">
+      <span class="hero-fx-label">Atmosphere</span>
+      <button type="button" class="fx-pill" data-theme-choice="day">☀️ Day Sky</button>
+      <button type="button" class="fx-pill" data-theme-choice="night">🌙 Night Aurora</button>
+      <span class="hero-fx-label" style="border-left:1px solid var(--border-card);padding-left:0.65rem;">Snowfall</span>
+      <button type="button" class="fx-pill" data-snow-choice="gentle">🌨️ Gentle</button>
+      <button type="button" class="fx-pill" data-snow-choice="blizzard">❄️ Heavy</button>
+      <button type="button" class="fx-pill" data-snow-choice="off">✖ Off</button>
+    </div>
+  </div>
+</section>
+
+<!-- Live Real-Data KPI Strip -->
+<section class="grid-4">
+  <div class="card kpi-card">
+    <div class="kpi-label">Total Net Sales</div>
+    <div class="kpi-value">${{ "{:,.0f}".format(kpis.total_sales) }}</div>
+    <div class="kpi-sub">{{ "{:,}".format(kpis.total_orders) }} unique orders • {{ kpis.states_covered }} US states</div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label">Total Net Profit</div>
+    <div class="kpi-value" style="color:var(--emerald);">${{ "{:,.0f}".format(kpis.total_profit) }}</div>
+    <div class="kpi-sub">{{ kpis.avg_margin }}% overall profit margin</div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label">Rows Cleaned (ETL)</div>
+    <div class="kpi-value">{{ "{:,}".format(kpis.total_rows) }}</div>
+    <div class="kpi-sub">From {{ "{:,}".format(summary.get('raw_shape', [10800])[0]) }} raw rows • 0 nulls left</div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label">Return Rate Joined</div>
+    <div class="kpi-value" style="color:var(--gold-400);">{{ kpis.return_rate }}%</div>
+    <div class="kpi-sub">{{ summary.get('returns_joined_count', 0) }} returned items matched</div>
+  </div>
+</section>
+
+<!-- Separate Pages Portal Grid -->
+<section class="section-gap">
+  <div class="section-heading">
+    <div>
+      <h2>Dedicated Project Pages</h2>
+      <p style="color:var(--text-muted);font-size:0.92rem;">Every module lives cleanly on its own page for smooth presentation &amp; viva demo.</p>
+    </div>
+    <span class="badge badge-gold">✨ Team 7 – Turning Data into Insights</span>
+  </div>
+
+  <div class="grid-3">
+    <a href="{{ url_for('overview') }}" class="card card-hover portal-card">
+      <div>
+        <div class="portal-icon">🧭</div>
+        <h3 class="card-title" style="margin-top:0.85rem;">Project Overview</h3>
+        <p style="color:var(--text-muted);font-size:0.89rem;line-height:1.55;">Problem statement, 3-sheet dataset anatomy, tech stack, and end-to-end architecture.</p>
+      </div>
+      <span class="portal-arrow">Open Overview →</span>
+    </a>
+
+    <a href="{{ url_for('wrangling') }}" class="card card-hover portal-card">
+      <div>
+        <div class="portal-icon">🧹</div>
+        <h3 class="card-title" style="margin-top:0.85rem;">Data Wrangling Lab</h3>
+        <p style="color:var(--text-muted);font-size:0.89rem;line-height:1.55;">8-step Pandas cleaning log, before/after comparison, missing ZIP fix &amp; IQR outliers.</p>
+      </div>
+      <span class="portal-arrow">Inspect ETL Pipeline →</span>
+    </a>
+
+    <a href="{{ url_for('visualizations') }}" class="card card-hover portal-card">
+      <div>
+        <div class="portal-icon">📈</div>
+        <h3 class="card-title" style="margin-top:0.85rem;">Interactive BI Dashboard</h3>
+        <p style="color:var(--text-muted);font-size:0.89rem;line-height:1.55;">Power BI-style live charts with Region, Category, Segment &amp; Year cross-filtering.</p>
+      </div>
+      <span class="portal-arrow">Launch BI Charts →</span>
+    </a>
+
+    <a href="{{ url_for('matplotlib_lab') }}" class="card card-hover portal-card">
+      <div>
+        <div class="portal-icon">🎨</div>
+        <h3 class="card-title" style="margin-top:0.85rem;">Matplotlib &amp; Seaborn Studio</h3>
+        <p style="color:var(--text-muted);font-size:0.89rem;line-height:1.55;">6 real Python-rendered publication PNG charts with exact source code &amp; download.</p>
+      </div>
+      <span class="portal-arrow">View Python Plots →</span>
+    </a>
+
+    <a href="{{ url_for('dataset') }}" class="card card-hover portal-card">
+      <div>
+        <div class="portal-icon">🗂️</div>
+        <h3 class="card-title" style="margin-top:0.85rem;">Dataset Explorer</h3>
+        <p style="color:var(--text-muted);font-size:0.89rem;line-height:1.55;">Search, sort, paginate all 9,993 cleaned rows, view describe() stats &amp; export CSV.</p>
+      </div>
+      <span class="portal-arrow">Browse Real Data →</span>
+    </a>
+
+    <a href="{{ url_for('analysis') }}" class="card card-hover portal-card">
+      <div>
+        <div class="portal-icon">💡</div>
+        <h3 class="card-title" style="margin-top:0.85rem;">Analysis &amp; Insights</h3>
+        <p style="color:var(--text-muted);font-size:0.89rem;line-height:1.55;">Problem → Solution → Implementation findings, discount leakage &amp; recommendations.</p>
+      </div>
+      <span class="portal-arrow">Read Findings →</span>
+    </a>
+
+    <a href="{{ url_for('team') }}" class="card card-hover portal-card">
+      <div>
+        <div class="portal-icon">👩‍💻</div>
+        <h3 class="card-title" style="margin-top:0.85rem;">Team 7 &amp; Salutation</h3>
+        <p style="color:var(--text-muted);font-size:0.89rem;line-height:1.55;">Meet Pragati, Divya, Riya &amp; Ananya — roles, contributions &amp; acknowledgement.</p>
+      </div>
+      <span class="portal-arrow">Meet Group 7 →</span>
+    </a>
+
+    <a href="{{ url_for('documentation') }}" class="card card-hover portal-card">
+      <div>
+        <div class="portal-icon">📘</div>
+        <h3 class="card-title" style="margin-top:0.85rem;">Code &amp; Report Guide</h3>
+        <p style="color:var(--text-muted);font-size:0.89rem;line-height:1.55;">Unit 4 report plan, Python source code viewer, Databricks/Cloud &amp; .tech VPS checklist.</p>
+      </div>
+      <span class="portal-arrow">Open Documentation →</span>
+    </a>
+
+    <a href="{{ url_for('admin_dashboard' if is_admin else 'login') }}" class="card card-hover portal-card" style="border-color:var(--border-strong);">
+      <div>
+        <div class="portal-icon">🛡️</div>
+        <h3 class="card-title" style="margin-top:0.85rem;">Admin Console</h3>
+        <p style="color:var(--text-muted);font-size:0.89rem;line-height:1.55;">Upload new CSVs, re-run ETL, edit/delete SQLite records, manage links &amp; audit logs.</p>
+      </div>
+      <span class="portal-arrow">Enter Admin Panel →</span>
+    </a>
+  </div>
+</section>
+
+<!-- Compact Team 7 Banner inspired by the poster -->
+<section class="section-gap card" style="border-color:var(--border-strong);text-align:center;padding:2rem;">
+  <div class="badge badge-purple" style="margin-bottom:0.8rem;">Group 7 • Tools: Pandas • Matplotlib • Seaborn • Python</div>
+  <h2 style="font-family:var(--font-display);font-size:1.65rem;margin-bottom:1.1rem;">Presented by <span style="color:var(--gold-400);">Team 7</span></h2>
+  <div class="grid-4">
+    {% for m in team %}
+      <div style="padding:0.9rem;border-radius:14px;background:rgba(124,58,237,0.09);border:1px solid var(--border-card);">
+        <strong style="display:block;font-size:1rem;color:var(--text-main);">{{ m.name }}</strong>
+        <span style="font-size:0.78rem;color:var(--gold-400);font-weight:600;">{{ m.badge }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
