@@ -1,0 +1,67 @@
+{% extends "admin/layout.html" %}
+{% block title %}Upload CSV Dataset — Payal Chauhan Admin{% endblock %}
+
+{% block admin_content %}
+<div class="page-header" style="margin-bottom:1.3rem;">
+  <div>
+    <div class="eyebrow">Automated ETL Ingestion</div>
+    <h1>Upload New CSV Dataset</h1>
+    <p>Upload any Superstore-compatible CSV file (up to 25 MB). Our backend will automatically detect encoding, clean nulls &amp; duplicates, reload SQLite, and regenerate all 6 Matplotlib &amp; Seaborn PNG figures.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card" style="border-color:var(--border-strong);">
+    <h3 class="card-title">📤 Upload &amp; Run Pipeline</h3>
+    <form method="POST" action="{{ url_for('admin_upload') }}" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:1rem;margin-top:0.8rem;">
+      <div class="form-group">
+        <label for="dataset_file">Select CSV File (.csv)</label>
+        <input type="file" id="dataset_file" name="dataset_file" accept=".csv" required />
+      </div>
+      <div style="font-size:0.83rem;color:var(--text-muted);line-height:1.55;">
+        Required numeric columns: <code>Sales</code>, <code>Quantity</code>, <code>Discount</code>, <code>Profit</code>.<br />
+        Optional enrichment sheets (People / Returns) are automatically detected and joined!
+      </div>
+      <button type="submit" class="btn btn-gold">🚀 Upload, Clean &amp; Regenerate Charts</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">📦 Active Dataset Backup Downloads</h3>
+    <p style="color:var(--text-muted);font-size:0.88rem;line-height:1.6;margin-bottom:1rem;">
+      Current source: <code>{{ summary.get('source_file', 'superstore_raw.csv') }}</code><br />
+      Last processed: <strong>{{ summary.get('generated_at', 'N/A') }}</strong>
+    </p>
+    <div style="display:flex;flex-direction:column;gap:0.65rem;">
+      <a href="{{ url_for('download_file', kind='cleaned') }}" class="btn btn-primary btn-sm">⬇️ Download Cleaned CSV</a>
+      <a href="{{ url_for('download_file', kind='raw') }}" class="btn btn-outline btn-sm">⬇️ Download Original Raw CSV</a>
+      <a href="{{ url_for('download_file', kind='summary') }}" class="btn btn-outline btn-sm">⬇️ Download ETL Audit JSON</a>
+    </div>
+  </div>
+</div>
+
+<section class="section-gap card">
+  <h3 class="card-title">🕒 Ingestion &amp; Pipeline Run History</h3>
+  <div class="table-wrap" style="margin-top:0.75rem;">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Ran At</th><th>Source File</th><th>Raw → Clean</th><th>Nulls Fixed</th><th>Dups Removed</th><th>Returns Joined</th><th>By</th></tr>
+      </thead>
+      <tbody>
+        {% for r in runs %}
+          <tr>
+            <td>{{ r.id }}</td>
+            <td>{{ r.ran_at }}</td>
+            <td><code>{{ r.source_file }}</code></td>
+            <td>{{ "{:,}".format(r.raw_rows) }} → <strong>{{ "{:,}".format(r.clean_rows) }}</strong></td>
+            <td>{{ r.nulls_fixed }}</td>
+            <td>{{ r.duplicates_removed }}</td>
+            <td>{{ r.returns_joined }}</td>
+            <td><span class="badge badge-purple">{{ r.run_by }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

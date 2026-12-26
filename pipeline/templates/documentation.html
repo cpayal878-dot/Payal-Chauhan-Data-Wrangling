@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Code & Report Documentation — Payal Chauhan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Unit 4 • 25–30 Page Project Report &amp; Deployment Guide</div>
+    <h1>Code Viewer, Connectivity &amp; Checklist</h1>
+    <p>Everything mapped directly to the Unit 4 submission requirements: GitHub Repo, Live Link, Databricks / Cloud / Google Drive connectivity, `.tech` domain VPS setup, and complete Python source code.</p>
+  </div>
+  <a href="{{ url_for('admin_settings' if is_admin else 'login') }}" class="btn btn-gold btn-sm">✏️ Edit Links in Admin</a>
+</div>
+
+<!-- Unit 4 Submission Checklist (Matches Handwritten Image 2!) -->
+<section class="grid-2">
+  <div class="card">
+    <h2 class="card-title">☁️ Connectivity &amp; Deployment Links</h2>
+    <div class="table-wrap" style="margin-top:0.7rem;">
+      <table>
+        <tbody>
+          <tr>
+            <td><strong>1. GitHub Repository</strong></td>
+            <td><a href="{{ site.get('github_repo') }}" target="_blank" style="color:var(--gold-400);text-decoration:none;">{{ site.get('github_repo') }}</a></td>
+          </tr>
+          <tr>
+            <td><strong>2. Live Web Link</strong></td>
+            <td><a href="{{ site.get('live_link') }}" target="_blank" style="color:var(--gold-400);text-decoration:none;">{{ site.get('live_link') }}</a></td>
+          </tr>
+          <tr>
+            <td><strong>3. Database / Databricks</strong></td>
+            <td>{{ site.get('databricks_workspace') }}</td>
+          </tr>
+          <tr>
+            <td><strong>4. Cloud / Google Drive</strong></td>
+            <td>{{ site.get('cloud_storage') }}</td>
+          </tr>
+          <tr>
+            <td><strong>5. .tech Domain &amp; VPS</strong></td>
+            <td>{{ site.get('domain_vps') }}</td>
+          </tr>
+          <tr>
+            <td><strong>6. Local Engine</strong></td>
+            <td>{{ site.get('database_engine') }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">📑 Unit 4 Report Structure (25–30 Pages)</h2>
+    <div class="table-wrap" style="margin-top:0.7rem;">
+      <table>
+        <thead><tr><th>Section</th><th>Pages</th><th>Mapped Live Page</th></tr></thead>
+        <tbody>
+          <tr><td>1. Project Overview</td><td>1–2 pages</td><td><a href="{{ url_for('overview') }}" style="color:var(--purple-500);">/overview</a></td></tr>
+          <tr><td>2. Tech Stack (Python, Matplotlib)</td><td>4–5 pages</td><td><a href="{{ url_for('wrangling') }}" style="color:var(--purple-500);">/wrangling</a></td></tr>
+          <tr><td>3. Screenshots &amp; Charts</td><td>1–2 pages</td><td><a href="{{ url_for('matplotlib_lab') }}" style="color:var(--purple-500);">/matplotlib-lab</a></td></tr>
+          <tr><td>4. Complete Source Code</td><td>~15 pages</td><td><a href="#source-viewer" style="color:var(--purple-500);">Below ↓</a></td></tr>
+          <tr><td>5. Analysis (Problem / Sol / Impl)</td><td>1–2 pages</td><td><a href="{{ url_for('analysis') }}" style="color:var(--purple-500);">/analysis</a></td></tr>
+          <tr><td>6. Salutation &amp; Team</td><td>1–2 pages</td><td><a href="{{ url_for('team') }}" style="color:var(--purple-500);">/team</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Live Source Code Viewer -->
+<section class="section-gap" id="source-viewer">
+  <div class="section-heading">
+    <h2>💻 Complete Live Python Source Code</h2>
+    <span class="badge badge-purple">{{ modules|length }} Core Modules</span>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:1.25rem;">
+    {% for mod in modules %}
+      <details class="card" {% if loop.first %}open{% endif %}>
+        <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:1.02rem;list-style:none;">
+          <span>📄 <code>{{ mod.path }}</code> — {{ mod.label }}</span>
+          <span class="badge badge-gold">{{ mod.lines }} lines</span>
+        </summary>
+        <div style="margin-top:0.9rem;">
+          <pre class="code-block"><code>{{ mod.code }}</code></pre>
+        </div>
+      </details>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Databricks & VPS Quick Reference -->
+<section class="section-gap grid-2">
+  <div class="card">
+    <h3 class="card-title">🔥 Databricks / PySpark Snippet</h3>
+    <pre class="code-block"><code># Load Payal Chauhan cleaned CSV in Databricks Notebook
+df = spark.read.option("header", True).option("inferSchema", True) \
+    .csv("/FileStore/tables/team7_superstore_cleaned.csv")
+df.write.format("delta").mode("overwrite").saveAsTable("team7_orders")
+display(spark.sql("SELECT Region, ROUND(SUM(Sales),2) AS Sales FROM team7_orders GROUP BY Region"))</code></pre>
+  </div>
+  <div class="card">
+    <h3 class="card-title">🌐 VPS &amp; .tech Domain Deploy</h3>
+    <pre class="code-block"><code># Ubuntu VPS deployment with Gunicorn + Nginx
+pip install -r requirements.txt gunicorn
+gunicorn -w 2 -b 127.0.0.1:5000 app:app
+# Point A-record of team7-analytics.tech -> VPS IP
+# Enable HTTPS via Certbot (Let's Encrypt)</code></pre>
+  </div>
+</section>
+{% endblock %}

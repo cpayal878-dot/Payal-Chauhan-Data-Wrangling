@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Project Overview — Payal Chauhan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Unit 4 • Section 1 &amp; 2</div>
+    <h1>Project Overview &amp; Architecture</h1>
+    <p>Comprehensive introduction to the real-world Power BI Superstore dataset, our data wrangling challenges, and the complete Python analytics technology stack.</p>
+  </div>
+  <a href="{{ url_for('wrangling') }}" class="btn btn-gold">Next: Wrangling Lab →</a>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2 class="card-title">🎯 Problem Statement</h2>
+    <p style="color:var(--text-muted);line-height:1.7;font-size:0.94rem;">
+      Real-world retail spreadsheets rarely arrive analysis-ready. Our raw Superstore CSV file
+      (<strong>{{ "{:,}".format(summary.get('raw_shape', [10800])[0]) }} rows × {{ summary.get('raw_shape', [0, 21])[1] }} columns</strong>)
+      suffers from <strong>character encoding errors</strong>, <strong>3 different Excel sheets concatenated into a single table</strong>
+      (Orders, Regional Managers/People, and Returns), <strong>500+ duplicate rows</strong>, <strong>missing Postal Codes</strong>,
+      unparsed date strings, and extreme enterprise outliers that distort standard averages.
+    </p>
+  </div>
+  <div class="card">
+    <h2 class="card-title">🚀 Project Objectives</h2>
+    <ul style="color:var(--text-muted);line-height:1.85;font-size:0.93rem;padding-left:1.2rem;">
+      <li>Build an automated, repeatable <strong>Pandas ETL pipeline</strong> to clean and enrich messy raw data.</li>
+      <li>Separate and relationally join the embedded <strong>People</strong> and <strong>Returns</strong> sheets back onto Orders.</li>
+      <li>Generate publication-quality statistical visuals using <strong>Matplotlib &amp; Seaborn</strong>.</li>
+      <li>Deliver a <strong>Power BI-style interactive web platform</strong> with a separate protected <strong>Admin Console</strong>.</li>
+      <li>Store all cleaned records in <strong>SQLite</strong> with live CSV upload &amp; CRUD management.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 3 Merged Sheets Anatomy -->
+<section class="section-gap">
+  <div class="section-heading">
+    <h2>Real Dataset Anatomy (3 Sheets Discovered Inside 1 Raw CSV)</h2>
+    <span class="badge badge-purple">{{ kpis.date_min }} to {{ kpis.date_max }}</span>
+  </div>
+  <div class="grid-3">
+    <div class="card kpi-card">
+      <div class="badge badge-emerald" style="margin-bottom:0.7rem;">Sheet 1 • Main Table</div>
+      <div class="kpi-value">{{ "{:,}".format(kpis.total_rows) }}</div>
+      <h3 class="card-title" style="margin-top:0.4rem;">Clean Retail Orders</h3>
+      <p style="color:var(--text-muted);font-size:0.86rem;line-height:1.55;">
+        Transactions across {{ kpis.states_covered }} US states, 3 categories (Furniture, Office Supplies, Technology), 17 sub-categories, and {{ "{:,}".format(kpis.total_customers) }} customers.
+      </p>
+    </div>
+    <div class="card kpi-card">
+      <div class="badge badge-gold" style="margin-bottom:0.7rem;">Sheet 2 • Extracted Lookup</div>
+      <div class="kpi-value">{{ summary.get('managers_map', {})|length }}</div>
+      <h3 class="card-title" style="margin-top:0.4rem;">Regional Managers (People)</h3>
+      <ul style="color:var(--text-muted);font-size:0.85rem;line-height:1.65;list-style:none;margin-top:0.35rem;">
+        {% for region, manager in summary.get('managers_map', {}).items() %}
+          <li><strong>{{ region }}:</strong> {{ manager }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card kpi-card">
+      <div class="badge badge-rose" style="margin-bottom:0.7rem;">Sheet 3 • Deduplicated Join</div>
+      <div class="kpi-value">{{ summary.get('unique_returned_orders', 0) }}</div>
+      <h3 class="card-title" style="margin-top:0.4rem;">Returned Order IDs</h3>
+      <p style="color:var(--text-muted);font-size:0.86rem;line-height:1.55;">
+        Extracted from {{ summary.get('return_rows_raw', 0) }} noisy return rows (removing hundreds of duplicates), then joined onto Orders to flag {{ summary.get('returns_joined_count', 0) }} returned line items.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Technology Stack -->
+<section class="section-gap">
+  <div class="section-heading">
+    <h2>Technology Stack &amp; Tools</h2>
+  </div>
+  <div class="grid-4">
+    <div class="card">
+      <div style="font-size:1.6rem;margin-bottom:0.45rem;">🐍</div>
+      <h3 class="card-title">Python 3.14 &amp; Pandas</h3>
+      <p style="color:var(--text-muted);font-size:0.85rem;line-height:1.55;">Core ETL wrangling, encoding recovery, deduplication, imputation, feature engineering &amp; NumPy math.</p>
+    </div>
+    <div class="card">
+      <div style="font-size:1.6rem;margin-bottom:0.45rem;">📊</div>
+      <h3 class="card-title">Matplotlib &amp; Seaborn</h3>
+      <p style="color:var(--text-muted);font-size:0.85rem;line-height:1.55;">High-DPI statistical figures: heatmaps, regression lines, violin/boxplots &amp; seasonality panels.</p>
+    </div>
+    <div class="card">
+      <div style="font-size:1.6rem;margin-bottom:0.45rem;">⚡</div>
+      <h3 class="card-title">Chart.js + Flask</h3>
+      <p style="color:var(--text-muted);font-size:0.85rem;line-height:1.55;">Power BI-style interactive cross-filtered web charts powered by REST JSON endpoints &amp; Jinja2 pages.</p>
+    </div>
+    <div class="card">
+      <div style="font-size:1.6rem;margin-bottom:0.45rem;">🗄️</div>
+      <h3 class="card-title">SQLite &amp; Cloud Ready</h3>
+      <p style="color:var(--text-muted);font-size:0.85rem;line-height:1.55;">Indexed relational storage supporting CRUD, audit logs, Databricks Delta / Google Drive &amp; VPS deploy.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Architecture Flow -->
+<section class="section-gap card">
+  <h2 class="card-title">🔄 End-to-End System Architecture</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:0.85rem;align-items:center;justify-content:space-between;margin-top:1rem;">
+    <div style="flex:1;min-width:155px;padding:1rem;border-radius:12px;background:rgba(124,58,237,0.12);border:1px solid var(--border-card);text-align:center;">
+      <div style="font-size:1.4rem;">📄</div>
+      <strong style="display:block;margin-top:0.3rem;">Raw CSV Source</strong>
+      <span style="font-size:0.78rem;color:var(--text-muted);">10,800 messy rows</span>
+    </div>
+    <div style="color:var(--gold-400);font-weight:800;font-size:1.3rem;">→</div>
+    <div style="flex:1;min-width:155px;padding:1rem;border-radius:12px;background:rgba(124,58,237,0.12);border:1px solid var(--border-card);text-align:center;">
+      <div style="font-size:1.4rem;">🧹</div>
+      <strong style="display:block;margin-top:0.3rem;">Pandas ETL</strong>
+      <span style="font-size:0.78rem;color:var(--text-muted);">Split, Impute &amp; Enrich</span>
+    </div>
+    <div style="color:var(--gold-400);font-weight:800;font-size:1.3rem;">→</div>
+    <div style="flex:1;min-width:155px;padding:1rem;border-radius:12px;background:rgba(124,58,237,0.12);border:1px solid var(--border-card);text-align:center;">
+      <div style="font-size:1.4rem;">🗄️</div>
+      <strong style="display:block;margin-top:0.3rem;">SQLite Database</strong>
+      <span style="font-size:0.78rem;color:var(--text-muted);">9,993 rows × 34 cols</span>
+    </div>
+    <div style="color:var(--gold-400);font-weight:800;font-size:1.3rem;">→</div>
+    <div style="flex:1;min-width:155px;padding:1rem;border-radius:12px;background:rgba(124,58,237,0.12);border:1px solid var(--border-card);text-align:center;">
+      <div style="font-size:1.4rem;">🎨</div>
+      <strong style="display:block;margin-top:0.3rem;">Visual Studios</strong>
+      <span style="font-size:0.78rem;color:var(--text-muted);">BI + Matplotlib/Seaborn</span>
+    </div>
+    <div style="color:var(--gold-400);font-weight:800;font-size:1.3rem;">→</div>
+    <div style="flex:1;min-width:155px;padding:1rem;border-radius:12px;background:rgba(212,175,55,0.14);border:1px solid var(--border-strong);text-align:center;">
+      <div style="font-size:1.4rem;">🛡️</div>
+      <strong style="display:block;margin-top:0.3rem;">Admin Console</strong>
+      <span style="font-size:0.78rem;color:var(--text-muted);">Upload, CRUD &amp; Logs</span>
+    </div>
+  </div>
+</section>
+{% endblock %}

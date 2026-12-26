@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Payal Chauhan & Salutation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Unit 4 • Section 6: Team &amp; Salutation</div>
+    <h1>👑 Payal Chauhan — Turning Data into Insights</h1>
+    <p>Meet the four minds behind the Data Wrangling &amp; Visualization project, their engineering responsibilities, and our formal acknowledgement &amp; salutation.</p>
+  </div>
+  <span class="badge badge-gold">Academic Submission 2026</span>
+</div>
+
+<!-- 4 Team Members Grid -->
+<div class="grid-4">
+  {% for m in team %}
+    <div class="card card-hover" style="text-align:center;">
+      <div class="avatar-circle" style="margin-left:auto;margin-right:auto;">
+        {{ m.name.split()[0][0] }}{{ m.name.split()[-1][0] }}
+      </div>
+      <span class="badge badge-gold" style="margin-bottom:0.55rem;">{{ m.badge }}</span>
+      <h2 class="card-title" style="font-size:1.25rem;margin-bottom:0.25rem;">{{ m.name }}</h2>
+      <div style="font-size:0.84rem;font-weight:700;color:var(--purple-500);margin-bottom:0.65rem;">{{ m.role }}</div>
+      <p style="color:var(--text-muted);font-size:0.85rem;line-height:1.55;">{{ m.focus }}</p>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Salutation & Acknowledgement Section -->
+<section class="section-gap grid-2">
+  <div class="card" style="border-color:var(--border-strong);">
+    <h2 class="card-title">🙏 Salutation &amp; Acknowledgement</h2>
+    <p style="color:var(--text-muted);font-size:0.93rem;line-height:1.8;margin-top:0.5rem;">
+      We, <strong>Payal Chauhan</strong> — <em>Pragati Chauhan, Divya Yadav, Riya Sharma, and Ananya Gupta</em> —
+      express our sincere gratitude to our respected faculty mentor and department for guiding us throughout this
+      <strong>Unit 4: Data Wrangling &amp; Visualization</strong> project.
+    </p>
+    <p style="color:var(--text-muted);font-size:0.93rem;line-height:1.8;margin-top:0.75rem;">
+      Working on the real-world Power BI Superstore dataset taught us how authentic messy data behaves — from encoding errors
+      and hidden multi-sheet appends to missing postal codes and discount-driven profit losses. We warmly acknowledge the
+      open-source communities behind <strong>Python, Pandas, Matplotlib, Seaborn, Flask, Chart.js, and SQLite</strong>.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">📋 Project Snapshot</h2>
+    <div class="table-wrap" style="margin-top:0.6rem;">
+      <table>
+        <tbody>
+          <tr><td><strong>Project Topic</strong></td><td>{{ site.get('project_title') }}</td></tr>
+          <tr><td><strong>Brand</strong></td><td>{{ site.get('team_name') }}</td></tr>
+          <tr><td><strong>Tagline</strong></td><td><em>{{ site.get('tagline') }}</em></td></tr>
+          <tr><td><strong>Core Tools</strong></td><td>Pandas, Matplotlib, Seaborn, Python</td></tr>
+          <tr><td><strong>Real Dataset</strong></td><td>{{ "{:,}".format(kpis.total_rows) }} clean records ({{ kpis.date_min }} – {{ kpis.date_max }})</td></tr>
+          <tr><td><strong>Live Web Stack</strong></td><td>Flask 3.1 • SQLite 3 • Chart.js 4.4 • HTML5 Canvas</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

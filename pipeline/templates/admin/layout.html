@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-layout">
+  <!-- Dedicated Admin Sidebar -->
+  <aside class="card admin-sidebar" style="border-color:var(--border-strong);">
+    <div style="display:flex;align-items:center;gap:0.7rem;padding-bottom:0.9rem;border-bottom:1px solid var(--border-card);">
+      <span class="brand-crest" style="width:42px;height:42px;">🛡️</span>
+      <div>
+        <strong style="display:block;font-family:var(--font-display);font-size:1.05rem;">Admin Panel</strong>
+        <span style="font-size:0.75rem;color:var(--gold-400);font-weight:600;">{{ session.get('admin_user', 'admin') }}</span>
+      </div>
+    </div>
+
+    <nav class="admin-menu">
+      <a href="{{ url_for('admin_dashboard') }}" class="{% if admin_tab == 'overview' %}active{% endif %}">📊 Dashboard Overview</a>
+      <a href="{{ url_for('admin_upload') }}" class="{% if admin_tab == 'upload' %}active{% endif %}">📤 Upload New CSV</a>
+      <a href="{{ url_for('admin_records') }}" class="{% if admin_tab == 'records' %}active{% endif %}">🗄️ Manage Records (CRUD)</a>
+      <a href="{{ url_for('admin_settings') }}" class="{% if admin_tab == 'settings' %}active{% endif %}">⚙️ Settings &amp; Team</a>
+      <a href="{{ url_for('admin_logs') }}" class="{% if admin_tab == 'logs' %}active{% endif %}">📜 Audit Logs</a>
+      <hr style="border:none;border-top:1px solid var(--border-card);margin:0.5rem 0;" />
+      <a href="{{ url_for('home') }}">🏠 Back to Public Site</a>
+      <a href="{{ url_for('logout') }}" style="color:#fb7185;">🚪 Sign Out</a>
+    </nav>
+  </aside>
+
+  <!-- Admin Page Content -->
+  <section style="min-width:0;">
+    {% block admin_content %}{% endblock %}
+  </section>
+</div>
+{% endblock %}

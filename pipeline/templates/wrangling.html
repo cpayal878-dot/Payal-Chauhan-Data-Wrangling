@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Data Wrangling Pipeline — Payal Chauhan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Pandas Automated ETL Studio</div>
+    <h1>Before vs After Data Wrangling</h1>
+    <p>Every transformation applied to the raw Superstore CSV is logged, auditable, and re-runnable directly from the Admin Console.</p>
+  </div>
+  <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+    <a href="{{ url_for('download_file', kind='summary') }}" class="btn btn-outline btn-sm">⬇️ Audit JSON</a>
+    <a href="{{ url_for('visualizations') }}" class="btn btn-gold btn-sm">Next: BI Charts →</a>
+  </div>
+</div>
+
+<!-- Before vs After Summary KPIs -->
+<div class="grid-4">
+  <div class="card kpi-card">
+    <div class="kpi-label">Raw Input Shape</div>
+    <div class="kpi-value">{{ "{:,}".format(summary.raw_shape[0]) }} × {{ summary.raw_shape[1] }}</div>
+    <div class="kpi-sub">Encoding used: <code>{{ summary.encoding_used }}</code></div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label">Cleaned Output Shape</div>
+    <div class="kpi-value" style="color:var(--emerald);">{{ "{:,}".format(summary.clean_shape[0]) }} × {{ summary.clean_shape[1] }}</div>
+    <div class="kpi-sub">+13 engineered analytical columns</div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label">Null Cells Fixed</div>
+    <div class="kpi-value" style="color:var(--gold-400);">{{ "{:,}".format(summary.raw_nulls_total) }} → {{ summary.clean_nulls_total }}</div>
+    <div class="kpi-sub">{{ summary.postal_missing_fixed }} Burlington VT ZIPs imputed</div>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label">Duplicates Cleaned</div>
+    <div class="kpi-value" style="color:var(--sky);">{{ summary.raw_exact_dups + summary.order_dups_removed }}</div>
+    <div class="kpi-sub">{{ summary.order_dups_removed }} order dup + {{ summary.raw_exact_dups }} raw dups</div>
+  </div>
+</div>
+
+<!-- 8-Step ETL Timeline -->
+<section class="section-gap">
+  <div class="section-heading">
+    <h2>8-Step Cleaning &amp; Enrichment Pipeline</h2>
+    <span class="badge badge-emerald">Last Run: {{ summary.generated_at }}</span>
+  </div>
+  {% for s in summary.steps %}
+    <div class="step-row">
+      <div class="step-num">{{ s.step }}</div>
+      <div>
+        <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.25rem;">
+          <strong style="font-size:1.02rem;">{{ s.title }}</strong>
+          <span class="badge badge-purple">{{ s.tool }}</span>
+        </div>
+        <p style="color:var(--text-muted);font-size:0.87rem;line-height:1.5;">
+          <strong style="color:var(--rose);">Issue:</strong> {{ s.issue }}<br />
+          <strong style="color:var(--emerald);">Action:</strong> {{ s.action }}
+        </p>
+      </div>
+      <div>
+        <span class="badge badge-gold">{{ s.impact }}</span>
+      </div>
+    </div>
+  {% endfor %}
+</section>
+
+<!-- Outlier Thresholds & Missing Breakdown -->
+<section class="section-gap grid-2">
+  <div class="card">
+    <h3 class="card-title">📊 IQR Outlier Audit (Flagged, Preserved)</h3>
+    <p style="color:var(--text-muted);font-size:0.88rem;line-height:1.6;margin-bottom:0.9rem;">
+      Instead of blindly deleting large enterprise orders (which would distort true revenue!), our pipeline flags statistical outliers via the Interquartile Range rule:
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Metric</th><th>IQR Fence</th><th>Outliers Flagged</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Sales</strong></td>
+            <td>&gt; ${{ "{:,.2f}".format(summary.sales_outlier_threshold) }}</td>
+            <td><span class="badge badge-gold">{{ "{:,}".format(summary.sales_outliers_count) }} rows</span></td>
+          </tr>
+          <tr>
+            <td><strong>Profit</strong></td>
+            <td>[${{ "{:,.2f}".format(summary.profit_outlier_bounds[0]) }}, ${{ "{:,.2f}".format(summary.profit_outlier_bounds[1]) }}]</td>
+            <td><span class="badge badge-rose">{{ "{:,}".format(summary.profit_outliers_count) }} rows</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">🕒 Pipeline Execution History (SQLite)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Run Time</th><th>Source</th><th>Raw → Clean</th><th>By</th></tr>
+        </thead>
+        <tbody>
+          {% for r in runs %}
+            <tr>
+              <td>{{ r.ran_at }}</td>
+              <td><code>{{ r.source_file }}</code></td>
+              <td>{{ "{:,}".format(r.raw_rows) }} → <strong>{{ "{:,}".format(r.clean_rows) }}</strong></td>
+              <td>{{ r.run_by }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Raw vs Cleaned Side-by-Side Sample Tables -->
+<section class="section-gap grid-2">
+  <div class="card">
+    <h3 class="card-title">⚠️ Raw Sample (First 8 Rows)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Row ID</th><th>Order ID</th><th>Order Date</th><th>City</th><th>Postal</th><th>Sales</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in summary.raw_preview %}
+            <tr>
+              <td>{{ row['Row ID'] }}</td>
+              <td>{{ row['Order ID'] }}</td>
+              <td>{{ row['Order Date'] }}</td>
+              <td>{{ row['City'] }}</td>
+              <td>{{ row['Postal Code'] }}</td>
+              <td>{{ row['Sales'] }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h3 class="card-title">✅ Cleaned &amp; Enriched Sample (First 8 Rows)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th><th>ISO Date</th><th>Manager</th><th>Returned</th><th>Margin %</th><th>Ship Days</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in summary.clean_preview %}
+            <tr>
+              <td>{{ row['Order ID'] }}</td>
+              <td>{{ row['Order Date'] }}</td>
+              <td>{{ row['Regional Manager'] }}</td>
+              <td><span class="badge {% if row['Is Returned'] == 'Yes' %}badge-rose{% else %}badge-emerald{% endif %}">{{ row['Is Returned'] }}</span></td>
+              <td>{{ row['Profit Margin %'] }}%</td>
+              <td>{{ row['Shipping Days'] }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

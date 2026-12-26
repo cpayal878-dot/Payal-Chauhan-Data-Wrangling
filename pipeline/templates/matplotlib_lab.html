@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Matplotlib & Seaborn Studio — Payal Chauhan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Python Statistical Figures</div>
+    <h1>Matplotlib &amp; Seaborn Studio</h1>
+    <p>Six high-DPI analytical visualizations rendered directly by Python <code>matplotlib 3.11</code> &amp; <code>seaborn 0.13</code> from the live cleaned dataset. Every figure automatically regenerates when an Admin uploads a new CSV!</p>
+  </div>
+  <a href="{{ url_for('dataset') }}" class="btn btn-gold btn-sm">Next: Dataset Explorer →</a>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:1.5rem;">
+  {% for chart in charts %}
+    <article class="card">
+      <div class="section-heading" style="margin-bottom:0.85rem;">
+        <div>
+          <span class="badge badge-purple" style="margin-bottom:0.35rem;">{{ chart.library }}</span>
+          <h2 style="font-size:1.38rem;">{{ chart.title }}</h2>
+        </div>
+        <a href="{{ url_for('static', filename='charts/' + chart.file) }}" download="{{ chart.file }}" class="btn btn-outline btn-sm">
+          ⬇️ Download PNG
+        </a>
+      </div>
+
+      <div class="grid-2" style="align-items:start;">
+        <div>
+          <img
+            src="{{ url_for('static', filename='charts/' + chart.file) }}?v={{ chart_ver }}"
+            alt="{{ chart.title }}"
+            class="studio-img"
+            loading="lazy"
+          />
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.9rem;">
+          <div style="padding:1rem;border-radius:12px;background:rgba(212,175,55,0.12);border:1px solid var(--border-strong);">
+            <strong style="color:var(--gold-400);display:block;margin-bottom:0.3rem;font-size:0.82rem;text-transform:uppercase;letter-spacing:0.06em;">Key Data Insight</strong>
+            <p style="color:var(--text-main);font-size:0.92rem;line-height:1.6;">{{ chart.insight }}</p>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-subtle);margin-bottom:0.4rem;">Python Source Snippet</div>
+            <pre class="code-block"><code>{{ chart.code }}</code></pre>
+          </div>
+        </div>
+      </div>
+    </article>
+  {% endfor %}
+</div>
+{% endblock %}

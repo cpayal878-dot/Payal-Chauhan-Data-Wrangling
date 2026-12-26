@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Analysis & Business Insights — Payal Chauhan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Unit 4 • Section 5: Problem • Solution • Implementation</div>
+    <h1>Executive Analysis &amp; Insights</h1>
+    <p>Actionable conclusions derived strictly from our cleaned 9,993-row Superstore dataset and joined Regional Manager &amp; Returns sheets.</p>
+  </div>
+  <a href="{{ url_for('team') }}" class="btn btn-gold btn-sm">Next: Payal Chauhan →</a>
+</div>
+
+<!-- Problem / Solution / Implementation Triad (Matches Handwritten Notes!) -->
+<div class="grid-3">
+  <div class="card" style="border-top:4px solid var(--rose);">
+    <span class="badge badge-rose" style="margin-bottom:0.65rem;">1. Problem</span>
+    <h3 class="card-title">Profit Leakage &amp; Dirty Data</h3>
+    <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.65;">
+      Out of <strong>{{ "{:,}".format(kpis.total_rows) }}</strong> clean transactions, <strong>{{ "{:,}".format(kpis.loss_orders) }} order lines lost money</strong>.
+      Moreover, the raw CSV hid missing ZIP codes, encoding corruption, duplicate rows, and unlinked Return logs — making accurate margin tracking impossible without wrangling.
+    </p>
+  </div>
+  <div class="card" style="border-top:4px solid var(--gold-400);">
+    <span class="badge badge-gold" style="margin-bottom:0.65rem;">2. Solution</span>
+    <h3 class="card-title">Automated ETL + Visual BI</h3>
+    <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.65;">
+      We designed an 8-step Pandas wrangling pipeline that separates &amp; rejoins all 3 sheets, imputes missing values, computes 13 KPI features, and exposes real-time sliced insights across Matplotlib, Seaborn, and interactive Chart.js views.
+    </p>
+  </div>
+  <div class="card" style="border-top:4px solid var(--emerald);">
+    <span class="badge badge-emerald" style="margin-bottom:0.65rem;">3. Implementation</span>
+    <h3 class="card-title">Live Web + Admin Platform</h3>
+    <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.65;">
+      Deployed as a modular Flask + SQLite web application where analysts explore charts freely on separate pages while admins upload fresh CSV datasets, edit records, re-run the pipeline, and track audit logs securely.
+    </p>
+  </div>
+</div>
+
+<!-- Killer Real-Data Finding Banner -->
+<section class="section-gap card" style="border-color:var(--border-strong);background:linear-gradient(135deg,rgba(244,63,94,0.12),rgba(124,58,237,0.16));">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1.2rem;">
+    <div style="max-width:740px;">
+      <span class="badge badge-rose" style="margin-bottom:0.5rem;">🚨 #1 Critical Discovery</span>
+      <h2 style="font-family:var(--font-display);font-size:1.7rem;margin-bottom:0.4rem;">
+        {{ high_disc.loss_pct }}% of Orders with Discount &gt; 20% Lose Money!
+      </h2>
+      <p style="color:var(--text-muted);font-size:0.94rem;line-height:1.6;">
+        Across <strong>{{ "{:,}".format(high_disc.cnt) }}</strong> heavily discounted orders (above 20%), the cumulative net profit plunges to
+        <strong style="color:var(--rose);">${{ "{:,.2f}".format(high_disc.net_profit) }}</strong>.
+        Discount correlation with Profit Margin % is a staggering <strong>r = -0.864</strong>.
+      </p>
+    </div>
+    <a href="{{ url_for('matplotlib_lab') }}" class="btn btn-primary">See Regression Chart →</a>
+  </div>
+</section>
+
+<!-- Top vs Loss Sub-Categories -->
+<section class="section-gap grid-2">
+  <div class="card">
+    <h3 class="card-title">🏆 Top 5 Profit-Generating Sub-Categories</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Sub-Category</th><th>Sales</th><th>Profit</th><th>Avg Disc</th></tr></thead>
+        <tbody>
+          {% for row in top_subcats %}
+            <tr>
+              <td><strong>{{ row.sub_category }}</strong></td>
+              <td>${{ "{:,.0f}".format(row.sales) }}</td>
+              <td style="color:var(--emerald);font-weight:700;">+${{ "{:,.0f}".format(row.profit) }}</td>
+              <td>{{ row.avg_discount }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">⚠️ Bottom Sub-Categories (Loss Leaders)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Sub-Category</th><th>Sales</th><th>Profit</th><th>Avg Disc</th></tr></thead>
+        <tbody>
+          {% for row in loss_subcats %}
+            <tr>
+              <td><strong>{{ row.sub_category }}</strong></td>
+              <td>${{ "{:,.0f}".format(row.sales) }}</td>
+              <td style="color:{% if row.profit < 0 %}var(--rose){% else %}var(--gold-400){% endif %};font-weight:700;">${{ "{:,.0f}".format(row.profit) }}</td>
+              <td>{{ row.avg_discount }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Regional Manager Accountability Table -->
+<section class="section-gap card">
+  <h3 class="card-title">🌍 Regional Manager Scorecard (Joined People + Returns Sheets)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Region</th><th>Regional Manager</th><th>Order Lines</th><th>Total Sales</th><th>Total Profit</th><th>Return Rate</th></tr></thead>
+      <tbody>
+        {% for row in reg_perf %}
+          <tr>
+            <td><strong>{{ row.region }}</strong></td>
+            <td>{{ row.regional_manager }}</td>
+            <td>{{ "{:,}".format(row.rows_cnt) }}</td>
+            <td>${{ "{:,.2f}".format(row.sales) }}</td>
+            <td style="color:var(--emerald);font-weight:700;">${{ "{:,.2f}".format(row.profit) }}</td>
+            <td>
+              <span class="badge {% if row.return_rate > 10 %}badge-rose{% else %}badge-purple{% endif %}">{{ row.return_rate }}%</span>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Recommendations -->
+<section class="section-gap card">
+  <h3 class="card-title">✅ Strategic Business Recommendations</h3>
+  <div class="grid-2" style="margin-top:0.8rem;">
+    <div style="padding:0.9rem;border-radius:12px;background:rgba(16,185,129,0.10);border:1px solid var(--border-card);">
+      <strong>1. Cap Promotional Discounts at 20%</strong>
+      <p style="color:var(--text-muted);font-size:0.86rem;margin-top:0.25rem;line-height:1.5;">Require manager approval for any discount exceeding 20% — especially on Furniture (Tables &amp; Bookcases) — to immediately eliminate chronic loss orders.</p>
+    </div>
+    <div style="padding:0.9rem;border-radius:12px;background:rgba(124,58,237,0.10);border:1px solid var(--border-card);">
+      <strong>2. Audit West Region Returns (15.3%)</strong>
+      <p style="color:var(--text-muted);font-size:0.86rem;margin-top:0.25rem;line-height:1.5;">West delivers the highest revenue ($725K) yet nearly 4× the return rate of Central (3.96%). Investigate carrier damage and order accuracy in West fulfillment centers.</p>
+    </div>
+    <div style="padding:0.9rem;border-radius:12px;background:rgba(212,175,55,0.10);border:1px solid var(--border-card);">
+      <strong>3. Scale High-Margin Technology Line</strong>
+      <p style="color:var(--text-muted);font-size:0.86rem;margin-top:0.25rem;line-height:1.5;">Bundle Copiers, Phones, and Accessories into B2B Corporate packages; these three sub-categories alone contribute over $142K in net profit.</p>
+    </div>
+    <div style="padding:0.9rem;border-radius:12px;background:rgba(14,165,233,0.10);border:1px solid var(--border-card);">
+      <strong>4. Prepare Inventory for Q4 Surges</strong>
+      <p style="color:var(--text-muted);font-size:0.86rem;margin-top:0.25rem;line-height:1.5;">Monthly seasonality consistently peaks from September to December. Pre-position fast-moving SKUs in August to maintain ~3.9-day shipping SLAs.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

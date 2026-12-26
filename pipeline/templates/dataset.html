@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Dataset Explorer — Payal Chauhan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">Interactive Real-Data Table</div>
+    <h1>Dataset Explorer &amp; Summary Stats</h1>
+    <p>Browse, search, sort, and export all <strong>{{ "{:,}".format(kpis.total_rows) }}</strong> cleaned &amp; enriched Superstore records directly from our SQLite database.</p>
+  </div>
+  <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
+    <a href="{{ url_for('download_file', kind='cleaned') }}" class="btn btn-gold btn-sm">⬇️ Cleaned CSV</a>
+    <a href="{{ url_for('download_file', kind='raw') }}" class="btn btn-outline btn-sm">⬇️ Raw CSV</a>
+  </div>
+</div>
+
+<!-- Search & Filter Bar -->
+<div class="card filter-bar">
+  <div class="form-group" style="flex:1;min-width:220px;">
+    <label for="d-search">Search Orders / Customers / Products / City</label>
+    <input type="text" id="d-search" placeholder="e.g., Claire Gute, CA-2017, Chairs, Vermont..." />
+  </div>
+  <div class="form-group">
+    <label for="d-region">Region</label>
+    <select id="d-region">
+      <option value="All">All</option>
+      {% for r in filters.regions %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="d-category">Category</label>
+    <select id="d-category">
+      <option value="All">All</option>
+      {% for c in filters.categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="d-returned">Returned</label>
+    <select id="d-returned">
+      <option value="All">All</option>
+      <option value="Yes">Yes</option>
+      <option value="No">No</option>
+    </select>
+  </div>
+  <button type="button" id="d-search-btn" class="btn btn-primary btn-sm" style="height:40px;">Search</button>
+</div>
+
+<!-- Live Paginated Data Table -->
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="sortable" data-sort="row_id"># ↕</th>
+          <th class="sortable" data-sort="order_id">Order ID ↕</th>
+          <th class="sortable" data-sort="order_date">Order Date ↕</th>
+          <th class="sortable" data-sort="customer_name">Customer ↕</th>
+          <th class="sortable" data-sort="region">Region ↕</th>
+          <th>Manager</th>
+          <th class="sortable" data-sort="state">State ↕</th>
+          <th class="sortable" data-sort="category">Category ↕</th>
+          <th class="sortable" data-sort="sub_category">Sub-Category ↕</th>
+          <th class="sortable" data-sort="sales">Sales ↕</th>
+          <th class="sortable" data-sort="discount">Disc ↕</th>
+          <th class="sortable" data-sort="profit">Profit ↕</th>
+          <th class="sortable" data-sort="profit_margin">Margin ↕</th>
+          <th class="sortable" data-sort="is_returned">Returned ↕</th>
+        </tr>
+      </thead>
+      <tbody id="dataset-body">
+        <tr><td colspan="14" style="text-align:center;">Loading real data from SQLite...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination">
+    <span id="page-info">Loading...</span>
+    <div style="display:flex;gap:0.5rem;">
+      <button type="button" id="prev-page" class="btn btn-outline btn-sm">← Previous</button>
+      <button type="button" id="next-page" class="btn btn-outline btn-sm">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- df.describe() Descriptive Statistics Table -->
+<section class="section-gap card">
+  <div class="section-heading">
+    <h2 style="font-size:1.35rem;">📐 Descriptive Statistics (<code>df.describe()</code>)</h2>
+    <span class="badge badge-purple">Numeric Feature Profile</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Column</th><th>Count</th><th>Mean</th><th>Std Dev</th><th>Min</th><th>25%</th><th>Median</th><th>75%</th><th>Max</th></tr>
+      </thead>
+      <tbody>
+        {% for col, stats in summary.get('describe', {}).items() %}
+          <tr>
+            <td><strong>{{ col }}</strong></td>
+            <td>{{ "{:,}".format(stats.count) }}</td>
+            <td>{{ "{:,.2f}".format(stats.mean) }}</td>
+            <td>{{ "{:,.2f}".format(stats.std) }}</td>
+            <td>{{ "{:,.2f}".format(stats.min) }}</td>
+            <td>{{ "{:,.2f}".format(stats.p25) }}</td>
+            <td>{{ "{:,.2f}".format(stats.median) }}</td>
+            <td>{{ "{:,.2f}".format(stats.p75) }}</td>
+            <td>{{ "{:,.2f}".format(stats.max) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  let state = { page: 1, sort: "row_id", dir: "asc", pages: 1 };
+
+  async function loadRows() {
+    const params = new URLSearchParams({
+      page: state.page,
+      per_page: 18,
+      sort: state.sort,
+      dir: state.dir,
+      search: document.getElementById("d-search").value.trim(),
+      region: document.getElementById("d-region").value,
+      category: document.getElementById("d-category").value,
+      returned: document.getElementById("d-returned").value,
+    });
+    const res = await fetch("/api/dataset?" + params.toString());
+    const data = await res.json();
+    state.pages = data.pages;
+
+    const tbody = document.getElementById("dataset-body");
+    tbody.innerHTML = data.rows.map((r) => `
+      <tr>
+        <td>${r.row_id}</td>
+        <td><code>${r.order_id}</code></td>
+        <td>${r.order_date}</td>
+        <td>${r.customer_name}</td>
+        <td>${r.region}</td>
+        <td>${r.regional_manager}</td>
+        <td>${r.state}</td>
+        <td>${r.category}</td>
+        <td>${r.sub_category}</td>
+        <td>$${Number(r.sales).toFixed(2)}</td>
+        <td>${Math.round(r.discount * 100)}%</td>
+        <td style="color:${r.profit >= 0 ? 'var(--emerald)' : 'var(--rose)'};font-weight:700;">$${Number(r.profit).toFixed(2)}</td>
+        <td>${Number(r.profit_margin).toFixed(1)}%</td>
+        <td><span class="badge ${r.is_returned === 'Yes' ? 'badge-rose' : 'badge-emerald'}">${r.is_returned}</span></td>
+      </tr>
+    `).join("") || '<tr><td colspan="14" style="text-align:center;">No matching records found.</td></tr>';
+
+    document.getElementById("page-info").textContent = `Page ${data.page} of ${data.pages} • ${Number(data.total).toLocaleString()} total matching rows`;
+    document.getElementById("prev-page").disabled = data.page <= 1;
+    document.getElementById("next-page").disabled = data.page >= data.pages;
+  }
+
+  document.querySelectorAll("th.sortable").forEach((th) => {
+    th.addEventListener("click", () => {
+      const col = th.getAttribute("data-sort");
+      if (state.sort === col) state.dir = state.dir === "asc" ? "desc" : "asc";
+      else { state.sort = col; state.dir = "asc"; }
+      state.page = 1;
+      loadRows();
+    });
+  });
+
+  document.getElementById("d-search-btn").addEventListener("click", () => { state.page = 1; loadRows(); });
+  document.getElementById("d-search").addEventListener("keydown", (e) => { if (e.key === "Enter") { state.page = 1; loadRows(); } });
+  ["d-region", "d-category", "d-returned"].forEach((id) => {
+    document.getElementById(id).addEventListener("change", () => { state.page = 1; loadRows(); });
+  });
+  document.getElementById("prev-page").addEventListener("click", () => { if (state.page > 1) { state.page--; loadRows(); } });
+  document.getElementById("next-page").addEventListener("click", () => { if (state.page < state.pages) { state.page++; loadRows(); } });
+
+  document.addEventListener("DOMContentLoaded", loadRows);
+})();
+</script>
+{% endblock %}
